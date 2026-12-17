@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus_Voart — Simulador Modular de Orçamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #090909;
+      --bg-surface: #111111;
+      --bg-raised: #181715;
+      --bg-receipt: #1E1C19;
+      --bg-emerald: #0D2119;
+      --bg-copper: rgba(200, 125, 101, 0.12);
+
+      --text-primary: #F2EFE9;
+      --text-secondary: #B8B0A4;
+      --text-muted: #8A8277;
+      --text-on-accent: #090909;
+
+      --accent-gold: #D9A74A;
+      --accent-gold-hover: #E5B860;
+      --accent-copper: #C87D65;
+      --accent-emerald: #10B981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.18);
+
+      --border-hairline: rgba(242, 239, 233, 0.09);
+      --border-strong: rgba(242, 239, 233, 0.18);
+      --border-gold: rgba(217, 167, 74, 0.36);
+      --border-emerald: rgba(16, 185, 129, 0.42);
+      --top-specular: inset 0 1px 0 rgba(242, 239, 233, 0.06);
+
+      --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --radius-btn: 4px;
+      --radius-row: 8px;
+      --radius-panel: 12px;
+
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection {
+      background: rgba(217, 167, 74, 0.32);
+      color: var(--text-primary);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-canvas); }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(242, 239, 233, 0.14);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(217, 167, 74, 0.42); }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1000px 420px at 14% -8%, rgba(217, 167, 74, 0.07), transparent 65%),
+        radial-gradient(760px 360px at 88% 4%, rgba(200, 125, 101, 0.06), transparent 60%),
+        var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding-bottom: 104px;
+    }
+
+    @media (min-width: 1040px) {
+      body { padding-bottom: 56px; }
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top utility bar */
+    .topbar {
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(17, 17, 17, 0.86);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-glyph {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-sep {
+      color: var(--text-muted);
+      margin: 0 6px;
+    }
+
+    .brand-sub {
+      color: var(--text-secondary);
+      font-weight: 400;
+      font-size: 0.85rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #22201D;
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-gold);
+      border-color: var(--accent-gold);
+      color: var(--text-on-accent);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-gold-hover);
+      border-color: var(--accent-gold-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-gold);
+      background: rgba(217, 167, 74, 0.08);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 0;
+    }
+
+    /* Hero section — NO eyebrow above h1 per craft rules */
+    .hero {
+      max-width: 78ch;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin: 0 0 12px 0;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      max-width: 70ch;
+    }
+
+    .hero-rules {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .rule-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .rule-item svg {
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    /* Layout Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 1040px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr) 396px;
+        gap: 28px;
+      }
+    }
+
+    /* Preset Bar */
+    .presets-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--top-specular);
+      border-radius: var(--radius-panel);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .presets-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .presets-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .presets-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .presets-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-raised);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-gold);
+      color: var(--text-primary);
+    }
+
+    .preset-btn.active {
+      background: rgba(217, 167, 74, 0.14);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    /* Gift Progress Tracker */
+    .gift-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-panel);
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background-color 220ms ease, border-color 220ms ease;
+    }
+
+    .gift-banner.unlocked {
+      background: var(--bg-emerald);
+      border-color: var(--border-emerald);
+    }
+
+    .gift-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gift-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .gift-label svg {
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .gift-banner.unlocked .gift-label svg {
+      color: var(--accent-emerald);
+    }
+
+    .gift-counter {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: var(--radius-btn);
+      background: var(--bg-raised);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .gift-banner.unlocked .gift-counter {
+      background: var(--accent-emerald-soft);
+      border-color: var(--border-emerald);
+      color: #6EE7B7;
+    }
+
+    .progress-segments {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .progress-seg {
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(242, 239, 233, 0.10);
+      transition: background-color 180ms ease;
+    }
+
+    .progress-seg.filled {
+      background: var(--accent-gold);
+    }
+
+    .gift-banner.unlocked .progress-seg.filled {
+      background: var(--accent-emerald);
+    }
+
+    /* Section Groups */
+    .catalog {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .group-block {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--top-specular);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .group-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .group-header h2 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .group-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .module-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .module-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 12px 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: background-color 140ms ease;
+      align-items: start;
+    }
+
+    .module-row:last-child {
+      border-bottom: 0;
+    }
+
+    .module-row:hover {
+      background: rgba(242, 239, 233, 0.025);
+    }
+
+    .module-row.selected {
+      background: rgba(217, 167, 74, 0.055);
+    }
+
+    .module-row.is-gift-locked {
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .module-row.depth-1 {
+      padding-left: 38px;
+    }
+
+    .module-row.depth-2 {
+      padding-left: 58px;
+    }
+
+    @media (max-width: 640px) {
+      .module-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 14px 14px;
+      }
+      .module-row.depth-1 { padding-left: 28px; }
+      .module-row.depth-2 { padding-left: 42px; }
+      .price-cluster {
+        grid-column: 2;
+        justify-content: flex-start !important;
+        margin-top: 2px;
+      }
+    }
+
+    /* Tree connector hairline */
+    .tree-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(217, 167, 74, 0.18);
+      pointer-events: none;
+    }
+
+    .depth-1 .tree-line { left: 24px; }
+    .depth-2 .tree-line { left: 42px; }
+
+    @media (max-width: 640px) {
+      .depth-1 .tree-line { left: 16px; }
+      .depth-2 .tree-line { left: 28px; }
+    }
+
+    /* Custom Checkbox */
+    .check-wrap {
+      padding-top: 2px;
+    }
+
+    .check-input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+
+    .check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      display: grid;
+      place-items: center;
+      color: var(--text-on-accent);
+      transition: all 150ms ease;
+    }
+
+    .check-box svg {
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 130ms ease;
+    }
+
+    .check-input:focus-visible + .check-box {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+
+    .module-row.selected .check-box {
+      background: var(--accent-gold);
+      border-color: var(--accent-gold);
+    }
+
+    .module-row.is-gift-locked .check-box {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+
+    .module-row.selected .check-box svg,
+    .module-row.is-gift-locked .check-box svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Module Info */
+    .mod-main {
+      min-width: 0;
+    }
+
+    .mod-title-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .id-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-btn);
+      background: var(--bg-raised);
+      border: 1px solid var(--border-hairline);
+      color: var(--accent-gold);
+      letter-spacing: 0.02em;
+    }
+
+    .depth-1 .id-badge,
+    .depth-2 .id-badge {
+      color: var(--accent-copper);
+      border-color: rgba(200, 125, 101, 0.28);
+    }
+
+    .mod-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .tag-chip {
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      background: rgba(242, 239, 233, 0.03);
+    }
+
+    .tag-chip.unit {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-gold);
+      border-color: rgba(217, 167, 74, 0.26);
+      background: rgba(217, 167, 74, 0.08);
+    }
+
+    .tag-chip.emerald {
+      color: #6EE7B7;
+      border-color: var(--border-emerald);
+      background: var(--accent-emerald-soft);
+      font-weight: 600;
+    }
+
+    .tag-chip.infra {
+      color: #E7B09C;
+      border-color: rgba(200, 125, 101, 0.34);
+      background: var(--bg-copper);
+    }
+
+    .mod-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+      max-width: 68ch;
+    }
+
+    .mod-note {
+      margin-top: 6px;
+      font-size: 0.77rem;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mod-note.muted {
+      color: var(--text-muted);
+    }
+
+    /* Right Price Column */
+    .price-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 8px 14px;
+      text-align: right;
+      min-width: 196px;
+    }
+
+    .price-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .price-k {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .price-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .price-v.zero {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .price-v.infra-v {
+      color: #E7B09C;
+    }
+
+    .price-v.strike {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-right: 4px;
+    }
+
+    .price-v.gift-free {
+      color: #6EE7B7;
+      font-weight: 700;
+    }
+
+    /* Sticky Receipt Panel */
+    .receipt-aside {
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+    }
+
+    .receipt-panel {
+      background: var(--bg-receipt);
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-card), var(--top-specular);
+      border-radius: var(--radius-panel);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .receipt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .receipt-head h2 {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .discount-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: var(--radius-btn);
+      background: rgba(217, 167, 74, 0.14);
+      border: 1px solid var(--border-gold);
+      color: var(--accent-gold);
+    }
+
+    /* Discount Ladder */
+    .ladder-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ladder-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .ladder-step {
+      padding: 6px 4px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      text-align: center;
+      transition: all 150ms ease;
+    }
+
+    .ladder-step .step-pct {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .ladder-step .step-qty {
+      display: block;
+      font-size: 0.66rem;
+      color: var(--text-muted);
+    }
+
+    .ladder-step.active {
+      background: rgba(217, 167, 74, 0.16);
+      border-color: var(--accent-gold);
+    }
+
+    .ladder-step.active .step-pct { color: var(--accent-gold); }
+    .ladder-step.active .step-qty { color: var(--text-primary); }
+
+    .ladder-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* Breakdown lines */
+    .calc-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .calc-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .calc-label {
+      color: var(--text-secondary);
+    }
+
+    .calc-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: right;
+    }
+
+    .calc-val.saving {
+      color: #6EE7B7;
+    }
+
+    .calc-val.infra {
+      color: #E7B09C;
+    }
+
+    /* Totals Hero inside Receipt */
+    .totals-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-row);
+      padding: 12px;
+    }
+
+    .total-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .total-cell-k {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .total-cell-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .total-cell-sub {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    /* Selected items compact list */
+    .selected-summary {
+      max-height: 118px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+    }
+
+    .sel-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 2px 0;
+    }
+
+    .sel-item-right {
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+
+    .sel-item-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sel-item-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      padding: 8px 0;
+    }
+
+    .notes-box {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--radius-row);
+      padding: 9px 11px;
+      display: none;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .notes-box.visible {
+      display: flex;
+    }
+
+    .notes-box svg {
+      color: var(--accent-emerald);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Live toast */
+    .toast-region {
+      position: fixed;
+      top: 70px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 340px;
+    }
+
+    .toast {
+      background: var(--bg-receipt);
+      border: 1px solid var(--border-gold);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      padding: 10px 14px;
+      border-radius: var(--radius-row);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 180ms ease-out;
+    }
+
+    .toast svg { color: var(--accent-gold); flex-shrink: 0; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile bottom bar */
+    .mobile-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(30, 28, 25, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-gold);
+      padding: 10px 16px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (min-width: 1040px) {
+      .mobile-bar { display: none; }
+    }
+
+    .mobile-totals {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .mobile-totals strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.96rem;
+      color: var(--accent-gold);
+    }
+
+    .mobile-totals span {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .footnote {
+      margin-top: 22px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      padding: 14px 16px;
+      border-radius: var(--radius-row);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    @media (max-width: 640px) {
+      .toast-region {
+        top: auto;
+        bottom: 78px;
+        left: 14px;
+        right: 14px;
+        max-width: none;
+      }
+      .topbar-inner {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .brand-name {
+        font-size: 0.84rem;
+      }
+      .brand-sub {
+        font-size: 0.78rem;
+      }
+      #topPrintBtn {
+        padding: 6px 10px;
+        font-size: 0.76rem;
+      }
+    }
+
+    /* Print / PDF Styling */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        padding: 0 !important;
+      }
+      .topbar, .presets-bar, .action-stack, .mobile-bar, .toast-region {
+        display: none !important;
+      }
+      .layout {
+        grid-template-columns: 1fr !important;
+      }
+      .group-block, .receipt-panel, .gift-banner, .footnote, .totals-box, .ladder-step {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        border-color: #CCCCCC !important;
+        box-shadow: none !important;
+      }
+      .mod-title, .total-cell-v, .calc-val, .group-header h2, .receipt-head h2, .hero h1 {
+        color: #111111 !important;
+      }
+      .mod-desc, .hero p, .calc-label, .sel-item, .footnote, .price-k {
+        color: #444444 !important;
+      }
+      .module-row:not(.selected):not(.is-gift-locked) {
+        display: none !important;
+      }
+      .receipt-aside {
+        position: static !important;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-mark">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+            <line x1="12" y1="22" x2="12" y2="15.5"></line>
+            <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+          </svg>
+        </div>
+        <div class="brand-name">
+          Panteão Dyeus <span class="brand-sep">/</span> <span class="brand-sub">Simulador Modular Nexus_Voart</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="topPrintBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Salvar PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Montagem Modular do Nexus_Voart</h1>
+      <p>
+        Monte o sistema e os acompanhamentos do Studio Voart sob medida, escolhendo apenas os blocos que fazem sentido para este momento. Os cálculos de investimento, desconto progressivo e infraestrutura atualizam em tempo real a cada clique.
+      </p>
+      <div class="hero-rules">
+        <span class="rule-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Desconto progressivo até 25% incide só sobre o Serviço (Setup + Mensal)
+        </span>
+        <span class="rule-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+          Infraestrutura (servidores/domínio/APIs) tem custo transparente sem multiplicação
+        </span>
+        <span class="rule-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 12 20 22 4 22 4 12"></polyline>
+            <rect x="2" y="7" width="20" height="5"></rect>
+            <line x1="12" y1="22" x2="12" y2="7"></line>
+            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+          </svg>
+          6+ itens da plataforma (1 a 5) desbloqueiam Análise de Dados Mensal grátis
+        </span>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div>
+        <section class="presets-bar" aria-label="Combinações sugeridas">
+          <div class="presets-head">
+            <span class="presets-title">Combinações sugeridas para começar em 1 clique</span>
+            <span class="presets-hint">Você pode personalizar livremente qualquer item depois</span>
+          </div>
+          <div class="presets-list">
+            <button type="button" class="preset-btn" data-preset="agenda">Foco Agenda &amp; Estúdio</button>
+            <button type="button" class="preset-btn" data-preset="autonomo">Estúdio Autônomo + Site + Brinde Dados</button>
+            <button type="button" class="preset-btn" data-preset="growth">Estúdio + Growth Empresarial</button>
+            <button type="button" class="preset-btn" data-preset="clear">Limpar seleção</button>
+          </div>
+        </section>
+
+        <section class="gift-banner" id="giftBanner" aria-live="polite">
+          <div class="gift-top">
+            <div class="gift-label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 12 20 22 4 22 4 12"></polyline>
+                <rect x="2" y="7" width="20" height="5"></rect>
+                <line x1="12" y1="22" x2="12" y2="7"></line>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+              </svg>
+              <span id="giftBannerText">Escolha 6 módulos entre os grupos 1 e 5 para ganhar Análise Mensal de Dados &amp; Variáveis (R$ 200/mês) de brinde</span>
+            </div>
+            <span class="gift-counter" id="giftCounter">0 / 6 itens</span>
+          </div>
+          <div class="progress-segments" id="giftSegments" aria-hidden="true">
+            <span class="progress-seg"></span>
+            <span class="progress-seg"></span>
+            <span class="progress-seg"></span>
+            <span class="progress-seg"></span>
+            <span class="progress-seg"></span>
+            <span class="progress-seg"></span>
+          </div>
+        </section>
+
+        <div class="catalog" id="catalogRoot"></div>
+
+        <aside class="footnote">
+          <strong>Observações transparentes sobre infraestrutura e cobrança:</strong>
+          <br />• <strong>Regra do servidor compartilhado (*):</strong> os módulos <span class="mono">1C.1</span> (Conciliação Bancária), <span class="mono">1D</span> (Agenda &amp; Folha no WhatsApp) e <span class="mono">2</span> (Robô 24h) utilizam o mesmo servidor dedicado (<span class="mono">R$ 35/mês</span> no Railway/n8n). Ao marcar dois ou os três juntos, a base do servidor é cobrada uma única vez.
+          <br />• <strong>IA Local vs. Nuvem:</strong> os copilotos de conteúdo e radar de editais rodam por padrão com IA Local (<span class="mono">R$ 0</span> de infra). O conector <span class="mono">3A</span> só entra caso prefira operar por API em nuvem diretamente no celular.
+          <br />• <strong>Desconto progressivo:</strong> a contagem de <span class="mono">+1 desc.</span> aplica-se sobre todos os módulos de Serviço selecionados (plataformas, automações e serviços humanos), preservando intacto o custo técnico de infraestrutura.
+        </aside>
+      </div>
+
+      <aside class="receipt-aside" id="receiptAside" aria-label="Resumo em tempo real do orçamento">
+        <div class="receipt-panel">
+          <div class="receipt-head">
+            <h2>Sua Montagem</h2>
+            <span class="discount-badge" id="discountBadge">0% OFF Serviço</span>
+          </div>
+
+          <div class="ladder-wrap">
+            <div class="ladder-grid" id="ladderGrid">
+              <div class="ladder-step active" data-tier="0">
+                <span class="step-pct">0%</span>
+                <span class="step-qty">1 item</span>
+              </div>
+              <div class="ladder-step" data-tier="10">
+                <span class="step-pct">10%</span>
+                <span class="step-qty">2–3</span>
+              </div>
+              <div class="ladder-step" data-tier="15">
+                <span class="step-pct">15%</span>
+                <span class="step-qty">4–5</span>
+              </div>
+              <div class="ladder-step" data-tier="20">
+                <span class="step-pct">20%</span>
+                <span class="step-qty">6–7</span>
+              </div>
+              <div class="ladder-step" data-tier="25">
+                <span class="step-pct">25%</span>
+                <span class="step-qty">8+</span>
+              </div>
+            </div>
+            <div class="ladder-hint" id="ladderHint">Marque módulos elegíveis para começar a somar descontos no Serviço.</div>
+          </div>
+
+          <div class="selected-summary" id="selectedList">
+            <div class="empty-state">Nenhum módulo selecionado ainda.</div>
+          </div>
+
+          <div class="calc-lines">
+            <div class="calc-row">
+              <span class="calc-label">Setup bruto (módulos)</span>
+              <span class="calc-val" id="sumSetupRaw">R$ 0,00</span>
+            </div>
+            <div class="calc-row" id="rowDiagDiscount" style="display:none;">
+              <span class="calc-label">Diagnóstico (0) abatido no Setup</span>
+              <span class="calc-val saving" id="valDiagDiscount">- R$ 600,00</span>
+            </div>
+            <div class="calc-row">
+              <span class="calc-label">Desconto no Setup (<span id="lblPctSetup">0%</span>)</span>
+              <span class="calc-val saving" id="sumSetupSave">- R$ 0,00</span>
+            </div>
+            <div class="calc-row">
+              <span class="calc-label">Serviço mensal bruto</span>
+              <span class="calc-val" id="sumMonthlyRaw">R$ 0,00</span>
+            </div>
+            <div class="calc-row">
+              <span class="calc-label">Desconto mensal (<span id="lblPctMonth">0%</span>)</span>
+              <span class="calc-val saving" id="sumMonthlySave">- R$ 0,00</span>
+            </div>
+            <div class="calc-row">
+              <span class="calc-label">Infraestrutura mensal (isenta desc.)</span>
+              <span class="calc-val infra" id="sumInfra">R$ 0,00</span>
+            </div>
+          </div>
+
+          <div class="notes-box" id="sharedServerNote">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="sharedServerText">Economia de servidor compartilhado aplicada.</span>
+          </div>
+
+          <div class="totals-box">
+            <div class="total-cell">
+              <span class="total-cell-k">Setup Inicial Final</span>
+              <span class="total-cell-v" id="finalSetup">R$ 0,00</span>
+              <span class="total-cell-sub" id="setupNote">Pagamento único</span>
+            </div>
+            <div class="total-cell">
+              <span class="total-cell-k">Total Mensal Final</span>
+              <span class="total-cell-v" id="finalMonthly">R$ 0,00</span>
+              <span class="total-cell-sub" id="monthlySplit">Serviço R$ 0 + Infra R$ 0</span>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <a href="#" class="btn btn-primary" id="whatsAppBtn" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              Enviar escolha para Dagny no WhatsApp
+            </a>
+            <div class="action-row">
+              <button type="button" class="btn" id="copyBtn" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copiar resumo
+              </button>
+              <button type="button" class="btn" id="printBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                Salvar em PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="mobile-bar" id="mobileBar">
+    <div class="mobile-totals">
+      <strong id="mobileTotalText">Setup R$ 0 | R$ 0/mês</strong>
+      <span id="mobileSubText">0 itens elegíveis selecionados</span>
+    </div>
+    <button type="button" class="btn btn-primary" id="mobileJumpBtn">Ver resumo</button>
+  </div>
+
+  <script>
+    (function () {
+      const WHATSAPP_NUMBER = "5567999221994";
+
+      const SECTIONS = [
+        {
+          id: "entry",
+          title: "Porta de Entrada",
+          meta: "Diagnóstico prévio opcional"
+        },
+        {
+          id: "studio",
+          title: "1. Núcleo do Estúdio, Alunas & Financeiro",
+          meta: "Base operacional e automações internas"
+        },
+        {
+          id: "bot",
+          title: "2. Atendimento Automático 24h",
+          meta: "Captação e follow-up comercial"
+        },
+        {
+          id: "marketing_site",
+          title: "3 e 4. Plataforma de Marketing, Portfólio & Site",
+          meta: "IA Local grátis ou API opcional + vitrine web"
+        },
+        {
+          id: "season",
+          title: "5. Temporada Cultural & Espetáculos",
+          meta: "Módulo sob demanda para Acrofest / Joanne"
+        },
+        {
+          id: "services_growth",
+          title: "6 a 9. Serviços Humanos, Growth & Editais",
+          meta: "Direção estratégica, criação visual, mentoria e captação"
+        }
+      ];
+
+      const MODULES = [
+        {
+          id: "0",
+          section: "entry",
+          parent: null,
+          depth: 0,
+          name: "Diagnóstico & Desenho (Pré-Briefing + SDD)",
+          desc: "Mapeamento completo antes de construir (valor 100% abatido no Setup ao fechar módulos).",
+          setup: 600,
+          monthly: 0,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: false,
+          plat1to5: false
+        },
+        {
+          id: "1",
+          section: "studio",
+          parent: null,
+          depth: 0,
+          name: "Base do Estúdio & Agenda 3-em-1",
+          desc: "CRM manual, fichas de alunas (créditos/lesões), turmas e Agenda Voart + Acrofest + Acadêmico com alerta de conflito.",
+          setup: 550,
+          monthly: 70,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "1A",
+          section: "studio",
+          parent: "1",
+          depth: 1,
+          name: "App das Alunas no Celular",
+          desc: "Aluna agenda/reagenda aula no celular com regra de antecedência e bloqueio automático de vagas ligado à Agenda 1.",
+          setup: 450,
+          monthly: 50,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "1B",
+          section: "studio",
+          parent: "1",
+          depth: 1,
+          name: "Chamada QR Code + Alerta de Faltas",
+          desc: "Leitura rápida de QR Code na aula + aviso automático para a Nayara quando a aluna atinge 2+ faltas seguidas.",
+          setup: 250,
+          monthly: 30,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "1C",
+          section: "studio",
+          parent: "1",
+          depth: 1,
+          name: "Financeiro, Folha de Professoras & Aparelhos",
+          desc: "Acesso de professoras (aulas/substituições), caixa, proteção de taxas na tabela atual, folha automática por aula e controle de aparelhos/ART.",
+          setup: 400,
+          monthly: 50,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "1C.1",
+          section: "studio",
+          parent: "1C",
+          depth: 2,
+          name: "Cobrança & Baixa Bancária Automática",
+          desc: "Conexão Pix / Asaas / PagBank para baixa automática de pagamentos, cartão recorrente e lembretes de vencimento (taxas do banco protegidas por gross-up).",
+          setup: 350,
+          monthly: 40,
+          infraMode: "shared",
+          infraVal: 0,
+          displayInfra: "R$ 35*",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "1D",
+          section: "studio",
+          parent: "1",
+          depth: 1,
+          name: "Agenda & Folha pelo WhatsApp",
+          desc: "Envio de áudio/texto no WhatsApp para lançar compromissos, receber alerta de substituta e fechar/consultar a folha.",
+          setup: 350,
+          monthly: 80,
+          infraMode: "shared",
+          infraVal: 10,
+          displayInfra: "R$ 45*",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "2",
+          section: "bot",
+          parent: null,
+          depth: 0,
+          name: "Robô de Atendimento 24h (WhatsApp + IG DM)",
+          desc: "Responde dúvidas de horários/preços na hora e faz retorno automático D+1/D+3 para quem sumiu (salva direto no CRM se o módulo 1 estiver ativo).",
+          setup: 850,
+          monthly: 170,
+          infraMode: "shared",
+          infraVal: 40,
+          displayInfra: "R$ 75*",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "3",
+          section: "marketing_site",
+          parent: null,
+          depth: 0,
+          name: "Plataforma de Marketing, Roteiros & Métricas",
+          desc: "Calendário editorial, roteiros 1-take, extrator de referências do Instagram (Mimir), estúdio de posts e painel BI com IA Local grátis no PC.",
+          setup: 450,
+          monthly: 110,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0 (IA Local)",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "3A",
+          section: "marketing_site",
+          parent: "3",
+          depth: 1,
+          name: "Conector de IA na Nuvem (API)",
+          desc: "Opcional para usar os copilotos pelo celular ou sem exigir do computador (custo 100% de infra de tokens, sem taxa de serviço).",
+          setup: 0,
+          monthly: 0,
+          infraMode: "fixed",
+          infraVal: 35,
+          displayInfra: "R$ 35",
+          unit: false,
+          plat1to5: false
+        },
+        {
+          id: "4",
+          section: "marketing_site",
+          parent: null,
+          depth: 0,
+          name: "Portfólio Vivo & Radar de Editais",
+          desc: "Banco organizado de fotos, vídeos, comprovantes e depoimentos + busca automática de editais abertos.",
+          setup: 350,
+          monthly: 60,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "4A",
+          section: "marketing_site",
+          parent: "4",
+          depth: 1,
+          name: "Site Oficial Conectado ao Portfólio",
+          desc: "Site público do Studio Voart / Acrofest atualizado em 1 clique com fotos, turmas, vagas e depoimentos do módulo 4.",
+          setup: 650,
+          monthly: 50,
+          infraMode: "fixed",
+          infraVal: 25,
+          displayInfra: "R$ 25",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "5",
+          section: "season",
+          parent: null,
+          depth: 0,
+          name: "Produção de Espetáculos & Festivais",
+          desc: "Figurinos, mesa de luz/som, Libras/Audiodescrição, acessos da equipe técnica, bilheteria, vaquinha Pix e catálogos (ativável só em temporada).",
+          setup: 400,
+          monthly: 70,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: true
+        },
+        {
+          id: "6",
+          section: "services_growth",
+          parent: null,
+          depth: 0,
+          name: "Serviço: Análise Mensal de Dados & Variáveis (BI)",
+          desc: "Leitura mensal de métricas, testes de hipóteses e variáveis com a Dagny (desbloqueado grátis ao escolher 6+ itens entre 1 e 5).",
+          setup: 0,
+          monthly: 200,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: "conditional_paid",
+          plat1to5: false
+        },
+        {
+          id: "7",
+          section: "services_growth",
+          parent: null,
+          depth: 0,
+          name: "Serviço: Direção Criativa de Marketing & Campanhas",
+          desc: "Concepção criativa mensal, ângulos, narrativa e calendário promocional.",
+          setup: 0,
+          monthly: 450,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: false
+        },
+        {
+          id: "7A",
+          section: "services_growth",
+          parent: "7",
+          depth: 1,
+          name: "Serviço: Criação Visual de Posts de Campanha",
+          desc: "Design e edição de carrosséis/vídeos promocionais (stories diários ficam com a Nayara; opção híbrida R$ 300 + 12% alinhável em briefing).",
+          setup: 0,
+          monthly: 520,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: false
+        },
+        {
+          id: "8",
+          section: "services_growth",
+          parent: null,
+          depth: 0,
+          name: "Plataforma Guia do Empreendedor (Growth)",
+          desc: "Passo a passo estratégico (Escola · Cia · Eventos): posicionamento, preços, transição MEI para ME, compra de aparelhos e metas OKR.",
+          setup: 300,
+          monthly: 60,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: false
+        },
+        {
+          id: "8A",
+          section: "services_growth",
+          parent: "8",
+          depth: 1,
+          name: "Serviço: Mentoria Mão na Massa de Growth",
+          desc: "Consultoria estratégica aplicada com a Dagny usando o Guia 8 (mudança MEI para ME, crédito bancário e expansão; ciclo sugerido de 3 meses).",
+          setup: 0,
+          monthly: 320,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: true,
+          plat1to5: false
+        },
+        {
+          id: "9",
+          section: "services_growth",
+          parent: null,
+          depth: 0,
+          name: "Parceria em Editais Culturais (Sob Êxito)",
+          desc: "Escrita, orçamento, inscrição e gestão de editais: R$ 0 mensal fixo, remunerado apenas via rubrica oficial se o edital for aprovado (15% a 20%).",
+          setup: 0,
+          monthly: 0,
+          infraMode: "none",
+          infraVal: 0,
+          displayInfra: "R$ 0",
+          unit: false,
+          plat1to5: false
+        }
+      ];
+
+      const PRESETS = {
+        agenda: ["1", "1A", "1C", "1D"],
+        autonomo: ["1", "1A", "1B", "1C", "1D", "3", "4", "4A"],
+        growth: ["1", "1A", "1C", "8", "8A", "9"],
+        clear: []
+      };
+
+      const BY_ID = Object.fromEntries(MODULES.map(m => [m.id, m]));
+      const selected = new Set();
+      let manualSix = false;
+      let activePreset = null;
+
+      function fmtBRL(value) {
+        return value.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function showToast(message) {
+        const region = document.getElementById("toastRegion");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
+          "<span></span>";
+        el.querySelector("span").textContent = message;
+        region.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 180ms ease";
+          setTimeout(() => el.remove(), 190);
+        }, 2800);
+      }
+
+      function getAncestors(id) {
+        const res = [];
+        let cur = BY_ID[id];
+        while (cur && cur.parent) {
+          res.push(cur.parent);
+          cur = BY_ID[cur.parent];
+        }
+        return res;
+      }
+
+      function getDescendants(id) {
+        const out = [];
+        const queue = [id];
+        while (queue.length) {
+          const curId = queue.shift();
+          for (const m of MODULES) {
+            if (m.parent === curId) {
+              out.push(m.id);
+              queue.push(m.id);
+            }
+          }
+        }
+        return out;
+      }
+
+      function getPlatCount() {
+        let c = 0;
+        for (const m of MODULES) {
+          if (m.plat1to5 && selected.has(m.id)) c++;
+        }
+        return c;
+      }
+
+      function toggleModule(id) {
+        activePreset = null;
+        if (id === "6") {
+          const platCount = getPlatCount();
+          if (platCount >= 6) {
+            showToast("Brinde ativo automaticamente com 6+ módulos da plataforma.");
+            return;
+          }
+          if (selected.has("6")) {
+            selected.delete("6");
+            manualSix = false;
+          } else {
+            selected.add("6");
+            manualSix = true;
+          }
+          reconcileGiftState();
+          render();
+          return;
+        }
+
+        if (selected.has(id)) {
+          selected.delete(id);
+          const desc = getDescendants(id);
+          const removedChildren = [];
+          for (const cid of desc) {
+            if (selected.has(cid)) {
+              selected.delete(cid);
+              removedChildren.push(cid);
+            }
+          }
+          if (removedChildren.length) {
+            showToast(`Itens dependentes desmarcados: ${removedChildren.join(", ")}`);
+          }
+        } else {
+          selected.add(id);
+          const ancestors = getAncestors(id);
+          const addedParents = [];
+          for (const pid of ancestors) {
+            if (!selected.has(pid)) {
+              selected.add(pid);
+              addedParents.push(pid);
+            }
+          }
+          if (addedParents.length) {
+            showToast(`Módulo-base incluído automaticamente: ${addedParents.reverse().join(", ")}`);
+          }
+        }
+
+        reconcileGiftState();
+        render();
+      }
+
+      function reconcileGiftState() {
+        const platCount = getPlatCount();
+        if (platCount >= 6) {
+          selected.add("6");
+        } else {
+          if (manualSix) {
+            selected.add("6");
+          } else {
+            selected.delete("6");
+          }
+        }
+      }
+
+      function applyPreset(name) {
+        selected.clear();
+        manualSix = false;
+        activePreset = name === "clear" ? null : name;
+        const ids = PRESETS[name] || [];
+        for (const id of ids) {
+          selected.add(id);
+        }
+        reconcileGiftState();
+        render();
+      }
+
+      function computeTotals() {
+        const platCount = getPlatCount();
+        const giftUnlocked = platCount >= 6;
+        const isSixActive = selected.has("6");
+        const isSixPaid = isSixActive && !giftUnlocked;
+
+        let discountUnits = 0;
+        for (const m of MODULES) {
+          if (!selected.has(m.id)) continue;
+          if (m.unit === true) discountUnits++;
+          else if (m.unit === "conditional_paid" && isSixPaid) discountUnits++;
+        }
+
+        let rate = 0;
+        if (discountUnits >= 8) rate = 0.25;
+        else if (discountUnits >= 6) rate = 0.20;
+        else if (discountUnits >= 4) rate = 0.15;
+        else if (discountUnits >= 2) rate = 0.10;
+
+        let nextTierMsg = "Desconto máximo de 25% no Serviço atingido.";
+        if (discountUnits === 0) nextTierMsg = "Marque 2 módulos elegíveis para começar com 10% OFF no Serviço.";
+        else if (discountUnits === 1) nextTierMsg = "+1 item elegível para subir para 10% OFF no Serviço.";
+        else if (discountUnits < 4) nextTierMsg = `+${4 - discountUnits} ${4 - discountUnits === 1 ? "item" : "itens"} para subir para 15% OFF no Serviço.`;
+        else if (discountUnits < 6) nextTierMsg = `+${6 - discountUnits} ${6 - discountUnits === 1 ? "item" : "itens"} para subir para 20% OFF no Serviço.`;
+        else if (discountUnits < 8) nextTierMsg = `+${8 - discountUnits} ${8 - discountUnits === 1 ? "item" : "itens"} para atingir o teto de 25% OFF no Serviço.`;
+
+        const hasOtherModules = Array.from(selected).some(id => id !== "0" && id !== "9");
+        const hasZero = selected.has("0");
+        const diagAbated = hasZero && hasOtherModules;
+
+        let rawSetupModules = 0;
+        let rawMonthlyService = 0;
+
+        for (const m of MODULES) {
+          if (!selected.has(m.id)) continue;
+          if (m.id !== "0") {
+            rawSetupModules += m.setup;
+          }
+          if (m.id === "6") {
+            if (!giftUnlocked) rawMonthlyService += m.monthly;
+          } else {
+            rawMonthlyService += m.monthly;
+          }
+        }
+
+        let rawSetupTotal = rawSetupModules;
+        let netSetupTotal = rawSetupModules * (1 - rate);
+        let setupSave = rawSetupTotal - netSetupTotal;
+
+        if (hasZero && !hasOtherModules) {
+          rawSetupTotal = 600;
+          netSetupTotal = 600;
+          setupSave = 0;
+        }
+
+        const netMonthlyService = rawMonthlyService * (1 - rate);
+        const monthlySave = rawMonthlyService - netMonthlyService;
+
+        // Shared infrastructure rule for 1C.1, 1D, 2
+        const sharedIds = ["1C.1", "1D", "2"];
+        const sharedCount = sharedIds.filter(id => selected.has(id)).length;
+        const sharedBase = sharedCount > 0 ? 35 : 0;
+        const totalInfra =
+          sharedBase +
+          (selected.has("1D") ? 10 : 0) +
+          (selected.has("2") ? 40 : 0) +
+          (selected.has("3A") ? 35 : 0) +
+          (selected.has("4A") ? 25 : 0);
+        const sharedSavings = sharedCount > 1 ? (sharedCount - 1) * 35 : 0;
+        const totalMonthlyFinal = netMonthlyService + totalInfra;
+
+        return {
+          platCount,
+          giftUnlocked,
+          isSixPaid,
+          discountUnits,
+          rate,
+          pct: Math.round(rate * 100),
+          nextTierMsg,
+          hasZero,
+          hasOtherModules,
+          diagAbated,
+          rawSetupTotal,
+          netSetupTotal,
+          setupSave,
+          rawMonthlyService,
+          netMonthlyService,
+          monthlySave,
+          sharedCount,
+          totalInfra,
+          sharedSavings,
+          totalMonthlyFinal
+        };
+      }
+
+      function buildCatalogDOM() {
+        const root = document.getElementById("catalogRoot");
+        root.innerHTML = "";
+
+        for (const sec of SECTIONS) {
+          const secMods = MODULES.filter(m => m.section === sec.id);
+          const block = document.createElement("section");
+          block.className = "group-block";
+
+          const header = document.createElement("div");
+          header.className = "group-header";
+          header.innerHTML = `<h2>${sec.title}</h2><span class="group-meta">${sec.meta}</span>`;
+          block.appendChild(header);
+
+          const list = document.createElement("div");
+          list.className = "module-list";
+
+          for (const mod of secMods) {
+            const row = document.createElement("label");
+            row.className = `module-row depth-${mod.depth}`;
+            row.dataset.id = mod.id;
+            row.setAttribute("for", `chk-${mod.id}`);
+
+            const treeHtml = mod.depth > 0 ? '<span class="tree-line" aria-hidden="true"></span>' : "";
+
+            const unitTag =
+              mod.unit === true
+                ? '<span class="tag-chip unit">+1 desc.</span>'
+                : mod.unit === "conditional_paid"
+                  ? '<span class="tag-chip unit" id="tagSixUnit">+1 desc. se pago</span>'
+                  : "";
+
+            const infraTag =
+              mod.infraMode !== "none"
+                ? `<span class="tag-chip infra">${mod.infraMode === "shared" ? "Infra compartilhada*" : "Infra dedicada"}</span>`
+                : "";
+
+            const extraTag =
+              mod.id === "6"
+                ? '<span class="tag-chip emerald" id="tagSixGift" style="display:none;">Brinde Desbloqueado</span>'
+                : mod.id === "9"
+                  ? '<span class="tag-chip emerald">Êxito em Edital</span>'
+                  : mod.id === "0"
+                    ? '<span class="tag-chip">100% abatido no Setup</span>'
+                    : "";
+
+            const idDisplay = mod.depth === 0 ? mod.id : `${"↳".repeat(mod.depth)} ${mod.id}`;
+
+            const noteHtml =
+              mod.id === "1D"
+                ? '<div class="mod-note muted" id="note1D" style="display:none;"></div>'
+                : mod.id === "0"
+                  ? '<div class="mod-note" id="note0" style="display:none;">Diagnóstico R$ 600,00 abatido integralmente no Setup pelos módulos selecionados.</div>'
+                  : "";
+
+            const setupHtml =
+              mod.setup > 0
+                ? `<span class="price-v">${fmtBRL(mod.setup)}</span>`
+                : '<span class="price-v zero">R$ 0</span>';
+
+            const monthlyHtml =
+              mod.id === "6"
+                ? `<span class="price-v" id="priceSixMonthly">${fmtBRL(mod.monthly)}/mês</span>`
+                : mod.monthly > 0
+                  ? `<span class="price-v">${fmtBRL(mod.monthly)}/mês</span>`
+                  : '<span class="price-v zero">R$ 0</span>';
+
+            const infraClass = mod.infraMode !== "none" ? "price-v infra-v" : "price-v zero";
+
+            row.innerHTML = `
+              ${treeHtml}
+              <div class="check-wrap">
+                <input class="check-input" type="checkbox" id="chk-${mod.id}" data-id="${mod.id}" />
+                <span class="check-box" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <div class="mod-main">
+                <div class="mod-title-line">
+                  <span class="id-badge">${idDisplay}</span>
+                  <span class="mod-title">${mod.name}</span>
+                  ${unitTag}${infraTag}${extraTag}
+                </div>
+                <p class="mod-desc">${mod.desc}</p>
+                ${noteHtml}
+              </div>
+              <div class="price-cluster">
+                <div class="price-pill">
+                  <span class="price-k">Setup (Serviço)</span>
+                  ${setupHtml}
+                </div>
+                <div class="price-pill">
+                  <span class="price-k">Mensal (Serviço)</span>
+                  ${monthlyHtml}
+                </div>
+                <div class="price-pill">
+                  <span class="price-k">Infra / mês</span>
+                  <span class="${infraClass}">${mod.displayInfra}</span>
+                </div>
+              </div>
+            `;
+
+            const input = row.querySelector("input");
+            input.addEventListener("change", () => toggleModule(mod.id));
+            list.appendChild(row);
+          }
+
+          block.appendChild(list);
+          root.appendChild(block);
+        }
+      }
+
+      function buildSummaryText(calc) {
+        const chosen = MODULES.filter(m => selected.has(m.id));
+        if (!chosen.length) return "";
+        const lines = [
+          "*Simulação de Orçamento Modular — Nexus_Voart (Studio Voart)*",
+          "",
+          "*Módulos selecionados:*"
+        ];
+        for (const m of chosen) {
+          if (m.id === "6" && calc.giftUnlocked) {
+            lines.push(`- [${m.id}] ${m.name} (BRINDE GRÁTIS: R$ 0,00/mês)`);
+          } else if (m.id === "0" && calc.diagAbated) {
+            lines.push(`- [${m.id}] ${m.name} (100% abatido no Setup)`);
+          } else {
+            const parts = [];
+            if (m.setup > 0) parts.push(`Setup ${fmtBRL(m.setup)}`);
+            if (m.monthly > 0) parts.push(`Serviço ${fmtBRL(m.monthly)}/mês`);
+            if (m.infraMode !== "none") parts.push(`Infra ${m.displayInfra}`);
+            lines.push(`- [${m.id}] ${m.name}${parts.length ? " (" + parts.join(" | ") + ")" : ""}`);
+          }
+        }
+        lines.push("");
+        lines.push(`*Desconto progressivo conquistado:* ${calc.pct}% OFF no Serviço (${calc.discountUnits} ${calc.discountUnits === 1 ? "item elegível" : "itens elegíveis"})`);
+        if (calc.giftUnlocked) {
+          lines.push("*Brinde desbloqueado:* Análise Mensal de Dados & Variáveis (item 6) grátis (-R$ 200,00/mês)");
+        }
+        if (calc.sharedSavings > 0) {
+          lines.push(`*Economia servidor compartilhado:* -${fmtBRL(calc.sharedSavings)}/mês na infra`);
+        }
+        lines.push("");
+        lines.push(`*Setup Inicial Final:* ${fmtBRL(calc.netSetupTotal)}`);
+        lines.push(`*Mensal Final:* ${fmtBRL(calc.totalMonthlyFinal)}/mês (Serviço ${fmtBRL(calc.netMonthlyService)} + Infra ${fmtBRL(calc.totalInfra)})`);
+        return lines.join("\n");
+      }
+
+      function render() {
+        const calc = computeTotals();
+
+        // Preset buttons active state
+        document.querySelectorAll(".preset-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.preset === activePreset);
+        });
+
+        // Gift banner
+        const giftBanner = document.getElementById("giftBanner");
+        const giftBannerText = document.getElementById("giftBannerText");
+        const giftCounter = document.getElementById("giftCounter");
+        const segs = document.getElementById("giftSegments").children;
+        const clampedPlat = Math.min(6, calc.platCount);
+        for (let i = 0; i < segs.length; i++) {
+          segs[i].classList.toggle("filled", i < clampedPlat);
+        }
+        giftBanner.classList.toggle("unlocked", calc.giftUnlocked);
+        giftCounter.textContent = calc.giftUnlocked ? "6+ / 6 — Brinde ativo" : `${calc.platCount} / 6 itens`;
+        giftBannerText.textContent = calc.giftUnlocked
+          ? "Parabéns! Análise Mensal de Dados & Variáveis (item 6 — R$ 200/mês) desbloqueada como brinde gratuito."
+          : `Faltam ${6 - calc.platCount} módulos entre os grupos 1 e 5 para ganhar Análise Mensal de Dados & Variáveis (R$ 200/mês) de brinde.`;
+
+        // Rows state
+        for (const m of MODULES) {
+          const row = document.querySelector(`.module-row[data-id="${m.id}"]`);
+          const input = row.querySelector("input");
+          const isChecked = selected.has(m.id);
+          input.checked = isChecked;
+
+          if (m.id === "6" && calc.giftUnlocked) {
+            row.classList.remove("selected");
+            row.classList.add("is-gift-locked");
+          } else {
+            row.classList.remove("is-gift-locked");
+            row.classList.toggle("selected", isChecked);
+          }
+        }
+
+        // Dynamic item 6 pricing/tags
+        const tagSixGift = document.getElementById("tagSixGift");
+        const tagSixUnit = document.getElementById("tagSixUnit");
+        const priceSixMonthly = document.getElementById("priceSixMonthly");
+        if (calc.giftUnlocked) {
+          tagSixGift.style.display = "inline-block";
+          tagSixUnit.style.display = "none";
+          priceSixMonthly.innerHTML = `<span class="price-v strike">R$ 200</span><span class="price-v gift-free">R$ 0 (Brinde)</span>`;
+        } else {
+          tagSixGift.style.display = "none";
+          tagSixUnit.style.display = "inline-block";
+          priceSixMonthly.textContent = "R$ 200,00/mês";
+        }
+
+        // Dynamic note 0
+        const note0 = document.getElementById("note0");
+        if (note0) {
+          note0.style.display = calc.diagAbated ? "flex" : "none";
+        }
+
+        // Dynamic note 1D
+        const note1D = document.getElementById("note1D");
+        if (note1D) {
+          if (selected.has("1D") && !selected.has("1C")) {
+            note1D.textContent = "Ativo para Agenda no WhatsApp (adicione o módulo 1C se quiser também Folha no WhatsApp).";
+            note1D.style.display = "flex";
+          } else {
+            note1D.style.display = "none";
+          }
+        }
+
+        // Ladder highlight
+        document.getElementById("discountBadge").textContent = `${calc.pct}% OFF Serviço`;
+        document.querySelectorAll(".ladder-step").forEach(step => {
+          step.classList.toggle("active", Number(step.dataset.tier) === calc.pct);
+        });
+        document.getElementById("ladderHint").textContent = calc.nextTierMsg;
+
+        // Selected summary list
+        const listEl = document.getElementById("selectedList");
+        const chosen = MODULES.filter(m => selected.has(m.id));
+        if (!chosen.length) {
+          listEl.innerHTML = '<div class="empty-state">Nenhum módulo selecionado ainda.</div>';
+        } else {
+          listEl.innerHTML = chosen.map(m => {
+            let rightTag = "";
+            if (m.id === "6" && calc.giftUnlocked) {
+              rightTag = '<span class="mono sel-item-right" style="color:#6EE7B7;">Brinde R$ 0</span>';
+            } else if (m.id === "0" && calc.diagAbated) {
+              rightTag = '<span class="mono sel-item-right" style="color:#6EE7B7;">Abatido R$ 0</span>';
+            } else if (m.id === "9") {
+              rightTag = '<span class="mono sel-item-right" style="color:#6EE7B7;">Sob êxito</span>';
+            } else if (m.id === "3A") {
+              rightTag = '<span class="mono sel-item-right" style="color:#E7B09C;">+R$ 35 infra</span>';
+            } else {
+              rightTag = `<span class="mono sel-item-right">${m.setup > 0 ? "S " + m.setup : ""}${m.setup > 0 && m.monthly > 0 ? " / " : ""}${m.monthly > 0 ? "M " + m.monthly : ""}</span>`;
+            }
+            return `
+              <div class="sel-item">
+                <span class="sel-item-left">
+                  <span class="id-badge">${m.id}</span>
+                  <span class="sel-item-name">${m.name}</span>
+                </span>
+                ${rightTag}
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Breakdown rows
+        document.getElementById("sumSetupRaw").textContent = fmtBRL(calc.rawSetupTotal);
+        document.getElementById("rowDiagDiscount").style.display = calc.diagAbated ? "flex" : "none";
+        document.getElementById("lblPctSetup").textContent = `${calc.pct}%`;
+        document.getElementById("sumSetupSave").textContent = `- ${fmtBRL(calc.setupSave)}`;
+        document.getElementById("sumMonthlyRaw").textContent = fmtBRL(calc.rawMonthlyService);
+        document.getElementById("lblPctMonth").textContent = `${calc.pct}%`;
+        document.getElementById("sumMonthlySave").textContent = `- ${fmtBRL(calc.monthlySave)}`;
+        document.getElementById("sumInfra").textContent = fmtBRL(calc.totalInfra);
+
+        // Shared server note
+        const sharedBox = document.getElementById("sharedServerNote");
+        if (calc.sharedSavings > 0) {
+          document.getElementById("sharedServerText").textContent =
+            `Servidor n8n/Railway compartilhado entre ${calc.sharedCount} módulos: economia automática de ${fmtBRL(calc.sharedSavings)}/mês na infra.`;
+          sharedBox.classList.add("visible");
+        } else {
+          sharedBox.classList.remove("visible");
+        }
+
+        // Totals
+        document.getElementById("finalSetup").textContent = fmtBRL(calc.netSetupTotal);
+        document.getElementById("finalMonthly").textContent = fmtBRL(calc.totalMonthlyFinal);
+        document.getElementById("monthlySplit").textContent =
+          `Serviço ${fmtBRL(calc.netMonthlyService)} + Infra ${fmtBRL(calc.totalInfra)}`;
+        document.getElementById("setupNote").textContent = calc.diagAbated
+          ? "Inclui abatimento de R$ 600 do Diagnóstico"
+          : "Pagamento único (parcelável)";
+
+        // Mobile bar
+        document.getElementById("mobileTotalText").textContent =
+          `Setup ${fmtBRL(calc.netSetupTotal)} | ${fmtBRL(calc.totalMonthlyFinal)}/mês`;
+        document.getElementById("mobileSubText").textContent =
+          `${calc.discountUnits} ${calc.discountUnits === 1 ? "item elegível" : "itens elegíveis"} · ${calc.pct}% OFF no Serviço`;
+
+        // Action buttons
+        const waBtn = document.getElementById("whatsAppBtn");
+        const copyBtn = document.getElementById("copyBtn");
+        const summary = buildSummaryText(calc);
+        if (chosen.length === 0) {
+          waBtn.setAttribute("aria-disabled", "true");
+          waBtn.href = "#";
+          waBtn.style.pointerEvents = "none";
+          waBtn.style.opacity = "0.45";
+          copyBtn.disabled = true;
+        } else {
+          waBtn.setAttribute("aria-disabled", "false");
+          waBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(summary)}`;
+          waBtn.style.pointerEvents = "auto";
+          waBtn.style.opacity = "1";
+          copyBtn.disabled = false;
+        }
+      }
+
+      // Wire events
+      buildCatalogDOM();
+
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async () => {
+        const calc = computeTotals();
+        const text = buildSummaryText(calc);
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Resumo copiado para a área de transferência.");
+        } catch {
+          showToast("Copie manualmente pelo link do WhatsApp ou Salvar em PDF.");
+        }
+      });
+
+      function triggerPrint() { window.print(); }
+      document.getElementById("printBtn").addEventListener("click", triggerPrint);
+      document.getElementById("topPrintBtn").addEventListener("click", triggerPrint);
+
+      document.getElementById("mobileJumpBtn").addEventListener("click", () => {
+        document.getElementById("receiptAside").scrollIntoView({ behavior: "smooth" });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
